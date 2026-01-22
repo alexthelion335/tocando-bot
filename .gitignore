@@ -1,0 +1,6 @@
+
+# Node Modules
+node_modules/
+
+# Has private discord token
+config.json
