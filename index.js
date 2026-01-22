@@ -1,16 +1,10 @@
-const Discord = require('discord.js');
-const {
-	prefix,
-	token,
-} = require('./config.json');
-const ytdl = require('ytdl-core');
-const ytsr = require('ytsr');
-var target = ' ';
-const fs = require('fs');
-
+import { Client } from 'discord.js';
+import { prefix, token } from './config.json';
+import ytdl from 'ytdl-core';
+import ytsr from 'ytsr';
 
 //log in
-const client = new Discord.Client();
+const client = new Client();
 client.login(token);
 
 //print messages to console
