@@ -1,3 +1,4 @@
 {
-    "token": "INSERT-DISCORD-BOT-TOKEN-HERE"
+    "token": "insert-discord-token-here",
+    "clientId": "insert-application-id-here"
 }
