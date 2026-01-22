@@ -1,7 +1,9 @@
 import { Client } from 'discord.js';
-import { prefix, token } from './config.json';
+import Config from "./config.json" with { type: "json" }
 import ytdl from 'ytdl-core';
 import ytsr from 'ytsr';
+
+const { token } = Config;
 
 //log in
 const client = new Client();
