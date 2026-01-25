@@ -1,4 +1,4 @@
-import { Client, Events, GatewayIntentBits, REST, Routes, SlashCommandBuilder, ChatInputCommandInteraction } from 'discord.js';
+import { Client, Events, GatewayIntentBits, REST, Routes, SlashCommandBuilder, ChatInputCommandInteraction, ActionRowBuilder, StringSelectMenuBuilder, ComponentType } from 'discord.js';
 import Config from './config.json' with { type: 'json' };
 import { PassThrough } from 'stream';
 // @ts-ignore
@@ -100,7 +100,53 @@ async function handlePlay(interaction: ChatInputCommandInteraction) {
       if (!results.videos || results.videos.length === 0) {
         return await interaction.editReply('No videos found for that search!');
       }
-      videoUrl = results.videos[0].url;
+
+      // Let the user pick from the top 7 results (or fewer if not available)
+      const maxResults = Math.min(7, results.videos.length);
+
+      if (maxResults > 1) {
+        const options = results.videos.slice(0, maxResults).map((v: any) => ({
+          label: (v.title || 'Untitled').slice(0, 100),
+          description: ((v.author && v.author.name) ? `${v.author.name}` : '')
+            .slice(0, 100),
+          value: v.url,
+        }));
+
+        const customId = `select_video_${interaction.id}`;
+
+        const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId(customId)
+            .setPlaceholder('Choose a track to play')
+            .addOptions(options)
+        );
+
+        await interaction.editReply({ content: `Select a video from the top ${maxResults} results:`, components: [row] });
+
+        const replyMessage = await interaction.fetchReply();
+
+        try {
+          // Wait for the user to pick an option (30s)
+          const selectInteraction = await (replyMessage as any).awaitMessageComponent({
+            filter: (i: any) => i.customId === customId && i.user.id === interaction.user.id,
+            componentType: ComponentType.StringSelect,
+            time: 30000,
+          });
+
+          const selectedUrl = selectInteraction.values[0];
+          const selectedVideo = results.videos.find((v: any) => v.url === selectedUrl);
+
+          await selectInteraction.update({ content: `🎵 Now playing: **${selectedVideo?.title || 'Selected track'}**`, components: [] });
+
+          videoUrl = selectedUrl;
+        } catch (err) {
+          await interaction.editReply({ content: 'No selection made. Cancelled.', components: [] });
+          return;
+        }
+      } else {
+        videoUrl = results.videos[0].url;
+      }
+      console.log('Selected video URL:', videoUrl);
     }
 
     if (!interaction.guild || !interaction.guildId) {
@@ -152,7 +198,7 @@ async function handlePlay(interaction: ChatInputCommandInteraction) {
       });
 
       const videoTitle = query;
-      await interaction.editReply(`🎵 Now playing: **${videoTitle}**`);
+      //await interaction.editReply(`🎵 Now playing: **${videoTitle}**`);
       console.log('Successfully started playing');
     } catch (audioError: any) {
       console.error('Error in audio playback:', audioError);
